@@ -1,0 +1,10 @@
+[
+  {
+    "id": "week-01",
+    "date": "2027-01-01",
+    "title": "Leaving DigitalOcean behind",
+    "tag": "tech",
+    "summary": "Migrated pimplesushant.in to GitHub Pages, fought DNS caching for an hour, and learned that patience beats refreshing.",
+    "body": "Story coming soon..."
+  }
+]
