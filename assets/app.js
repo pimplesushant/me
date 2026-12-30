@@ -25,32 +25,162 @@ const COMMANDS = {
         "WhatsApp Inc. <br>&#8618; <small>Translator in Marathi - Jul. 2016</small>"
 };
 let userInput, terminalOutput;
+let notesPromise;
+let notesById = {};
+let notesLoadError = false;
+
+COMMANDS.help += "<span class=\"code\">notes</span>, or <span class=\"code\">notes &lt;id&gt;</span>";
+
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+}[character]));
+
+const loadNotes = () => fetch('assets/notes.json')
+    .then(response => {
+        if (!response.ok) {
+            throw new Error(`Could not load notes (${response.status}).`);
+        }
+        return response.json();
+    })
+    .then(notes => {
+        if (!Array.isArray(notes)) {
+            throw new Error('Notes data must be a list.');
+        }
+        notesById = notes.reduce((result, note) => {
+            if (note && typeof note.id === 'string') {
+                result[note.id.toLowerCase()] = note;
+            }
+            return result;
+        }, {});
+        return notes;
+    });
+
+const renderSidebarNotes = (notes) => {
+    const container = document.getElementById('notes-list');
+    if (!container) {
+        return;
+    }
+
+    container.textContent = '';
+    notes.forEach(note => {
+        const article = document.createElement('article');
+        article.className = 'sidebar-note';
+
+        const metadata = document.createElement('small');
+        metadata.textContent = `${note.date || ''}${note.tag ? ` · #${note.tag}` : ''}`;
+
+        const title = document.createElement('h3');
+        title.textContent = note.title || 'Untitled note';
+
+        const summary = document.createElement('p');
+        summary.textContent = note.summary || '';
+
+        article.append(metadata, title, summary);
+        container.appendChild(article);
+    });
+};
+
+const appendTerminalOutput = (html) => {
+    terminalOutput.insertAdjacentHTML('beforeend', `<div class="terminal-line">${html}</div>`);
+    terminalOutput.scrollTop = terminalOutput.scrollHeight;
+};
+
+const openNote = (id, popup) => {
+    const url = `notes.html?id=${encodeURIComponent(id)}`;
+    if (popup) {
+        popup.location.href = url;
+    } else {
+        const openedWindow = window.open(url, '_blank');
+        if (openedWindow) {
+            openedWindow.opener = null;
+            return;
+        }
+        appendTerminalOutput(`Popup blocked. <a href="${escapeHtml(url)}" target="_blank" rel="noopener">Open note ${escapeHtml(id)}</a>.`);
+    }
+};
 
 const app = () => {
     userInput = document.getElementById('userInput');
     terminalOutput = document.getElementById('terminalOutput');
     document.getElementById('dummyKeyboard').focus();
+    notesPromise = loadNotes()
+        .then(notes => {
+            renderSidebarNotes(notes);
+            return notes;
+        })
+        .catch(() => {
+            notesLoadError = true;
+            const container = document.getElementById('notes-list');
+            if (container) {
+                container.textContent = 'Could not load notes.';
+            }
+            return [];
+        });
 };
 
 const execute = function executeCommand(input) {
-    let output;
-    input = input.toLowerCase();
-    if (input.length === 0) {
+    const command = input.trim().toLowerCase();
+    if (command.length === 0) {
         return;
     }
-    output = `<div class="terminal-line"><span class="success">➜</span> <span class="directory">~</span> ${input}</div>`;
-    if (input == 'clear') {
-        output = '';
-        terminalOutput.innerHTML = `<div class="terminal-line">${output}</div>`;
-    } else if (!COMMANDS.hasOwnProperty(input)) {
-        output += `<div class="terminal-line">no such command: ${input}</div>`;
-        terminalOutput.innerHTML = `${terminalOutput.innerHTML}<div class="terminal-line">${output}</div>`;
+    appendTerminalOutput(`<span class="success">➜</span> <span class="directory">~</span> ${escapeHtml(command)}`);
+
+    if (command === 'clear') {
+        terminalOutput.innerHTML = '';
+    } else if (command === 'notes') {
+        notesPromise.then(notes => {
+            if (notesLoadError) {
+                appendTerminalOutput('Could not load notes.');
+                return;
+            }
+            if (notes.length === 0) {
+                appendTerminalOutput('No notes available.');
+                return;
+            }
+            appendTerminalOutput('Available notes (enter an ID to open it):');
+            notes.forEach(note => {
+                appendTerminalOutput(`<span class="code">${escapeHtml(note.id)}</span> — ${escapeHtml(note.date)} — ${escapeHtml(note.title)}`);
+            });
+        });
+    } else if (command.indexOf('notes ') === 0) {
+        const id = command.slice(6).trim();
+        if (!id) {
+            appendTerminalOutput('Usage: notes &lt;id&gt;');
+        } else {
+            const popup = window.open('about:blank', '_blank');
+            if (popup) {
+                popup.opener = null;
+            }
+            notesPromise.then(notes => {
+                if (notesLoadError) {
+                    if (popup) {
+                        popup.close();
+                    }
+                    appendTerminalOutput('Could not load notes.');
+                    return;
+                }
+                if (!notesById[id]) {
+                    if (popup) {
+                        popup.close();
+                    }
+                    appendTerminalOutput(`No note found with ID: ${escapeHtml(id)}`);
+                    return;
+                }
+                openNote(notesById[id].id, popup);
+            });
+        }
+    } else if (notesById[command]) {
+        openNote(notesById[command].id);
+    } else if (!Object.prototype.hasOwnProperty.call(COMMANDS, command)) {
+        appendTerminalOutput(`no such command: ${escapeHtml(command)}`);
     } else {
-        output += COMMANDS[input];
-        terminalOutput.innerHTML = `${terminalOutput.innerHTML}<div class="terminal-line">${output}</div>`;
+        appendTerminalOutput(COMMANDS[command]);
     }
 
-    terminalOutput.scrollTop = terminalOutput.scrollHeight;
 }
 
 const key = function keyEvent(e) {

@@ -3,6 +3,10 @@ html, body {
     height: 100%;
 }
 
+body {
+    font-family: 'Anonymous Pro', monospace;
+}
+
 body, footer, .hero-body {
     background-color: #b8d8ea !important;
 }
@@ -223,4 +227,123 @@ p {
 .footer {
     background-color: #fafafa;
     padding: 1rem;
+}
+
+.sidebar-note {
+    margin-bottom: 1.5rem;
+    border-left: 2px solid #4ade80;
+    padding-left: 1rem;
+}
+
+.sidebar-note small,
+.note-meta {
+    opacity: 0.7;
+}
+
+.sidebar-note h3 {
+    margin: 0.25rem 0;
+}
+
+.sidebar-note p {
+    margin: 0.25rem 0;
+}
+
+.note-page {
+    min-height: 100%;
+    box-sizing: border-box;
+    padding: 2rem 1rem;
+}
+
+.note-terminal {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.note-terminal-bar {
+    min-height: 30px;
+}
+
+.note-terminal-window {
+    min-height: 475px;
+    height: auto;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+.note-terminal-output {
+    overflow: visible;
+}
+
+.note-content {
+    margin: 1rem 0;
+    color: rgb(230, 241, 255);
+}
+
+.note-content h1 {
+    font-size: 2rem;
+    margin: 0.5rem 0 1rem;
+    color: rgb(230, 241, 255);
+}
+
+.note-markdown {
+    color: #b7c5d2;
+    line-height: 1.7;
+}
+
+.note-markdown > :first-child {
+    margin-top: 0;
+}
+
+.note-markdown > :last-child {
+    margin-bottom: 0;
+}
+
+.note-markdown h1,
+.note-markdown h2,
+.note-markdown h3,
+.note-markdown h4,
+.note-markdown h5,
+.note-markdown h6 {
+    color: rgb(230, 241, 255);
+    margin: 1.25rem 0 0.5rem;
+}
+
+.note-markdown pre {
+    overflow-x: auto;
+    padding: 0.75rem;
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.note-markdown code {
+    color: #75e1e7;
+}
+
+.note-markdown blockquote {
+    margin-left: 0;
+    padding-left: 1rem;
+    border-left: 2px solid #75e1e7;
+}
+
+.note-markdown a {
+    color: #75e1e7;
+    text-decoration: underline;
+}
+
+.note-summary {
+    color: #b7c5d2;
+    font-weight: 600;
+}
+
+.note-status {
+    color: #b7c5d2;
+}
+
+@media screen and (max-width: 768px) {
+    .note-page {
+        padding: 1rem 0.5rem;
+    }
+
+    .note-terminal-window {
+        padding: 1rem;
+    }
 }

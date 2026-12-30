@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Note | Pimple Sushant</title>
+    <link href="https://fonts.googleapis.com/css?family=Anonymous+Pro" rel="stylesheet">
+    <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main class="note-page">
+    <section class="note-terminal shadow">
+        <div class="terminal-bar dark-mode note-terminal-bar">
+            <div class="icon-btn close"></div>
+            <div class="icon-btn min"></div>
+            <div class="icon-btn max"></div>
+            <div class="terminal-bar-text dark-mode-text">guest&#64;pimplesushant.in: ~/notes/<span id="note-id"></span></div>
+        </div>
+        <div class="terminal-window primary-bg note-terminal-window">
+            <div class="terminal-output note-terminal-output">
+                <div class="terminal-line">
+                    <span class="success">➜</span> <span class="directory">~</span>
+                    cat <span class="code" id="note-file">note.md</span>
+                </div>
+                <article class="note-content">
+                    <p class="note-meta" id="note-meta"></p>
+                    <h1 id="note-title">Loading note...</h1>
+                    <p class="note-summary" id="note-summary"></p>
+                    <div class="note-markdown" id="note-body"></div>
+                    <p class="note-status" id="note-status" aria-live="polite">Loading story...</p>
+                </article>
+                <div class="terminal-line">
+                    <a class="sidebar-link" href="index.html">← Back to portfolio</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js"></script>
+<script>
+    const noteId = new URLSearchParams(window.location.search).get('id');
+    const title = document.getElementById('note-title');
+    const status = document.getElementById('note-status');
+
+    document.getElementById('note-id').textContent = noteId || '';
+
+    const fail = message => {
+        title.textContent = 'Could not load note';
+        status.textContent = message;
+    };
+
+    fetch('assets/notes.json')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`Could not load notes (${response.status}).`);
+            }
+            return response.json();
+        })
+        .then(notes => {
+            const note = Array.isArray(notes) && notes.find(item => item && item.id === noteId);
+            if (!note) {
+                throw new Error('Note not found.');
+            }
+            if (!note.markdown || typeof note.markdown !== 'string') {
+                throw new Error('This note has no Markdown story file.');
+            }
+
+            document.title = `${note.title || 'Untitled note'} | Pimple Sushant`;
+            document.getElementById('note-meta').textContent =
+                `${note.date || ''}${note.tag ? ` · #${note.tag}` : ''}`;
+            title.textContent = note.title || 'Untitled note';
+            document.getElementById('note-summary').textContent = note.summary || '';
+            document.getElementById('note-file').textContent = note.markdown.split('/').pop();
+
+            const markdownUrl = new URL(note.markdown, document.baseURI);
+            if (markdownUrl.origin !== window.location.origin) {
+                throw new Error('The story file must be on this site.');
+            }
+            if (typeof window.markdownit !== 'function') {
+                throw new Error('Could not load the Markdown renderer.');
+            }
+
+            return fetch(markdownUrl)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Could not load story (${response.status}).`);
+                    }
+                    return response.text();
+                })
+                .then(markdown => {
+                    document.getElementById('note-body').innerHTML =
+                        window.markdownit({ html: false, linkify: true }).render(markdown);
+                    status.textContent = '';
+                });
+        })
+        .catch(error => {
+            fail(error.message);
+        });
+</script>
+</body>
+</html>
