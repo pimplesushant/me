@@ -56,6 +56,28 @@
                             </div>
                         </div>
                     </div>
+                    <section id="notes">
+  <h2>~/notes</h2>
+  <div id="notes-list">Loading notes...</div>
+</section>
+
+<script>
+  fetch('notes.json')
+    .then(res => res.json())
+    .then(notes => {
+      const container = document.getElementById('notes-list');
+      container.innerHTML = notes.map(n => `
+        <article style="margin-bottom: 1.5rem; border-left: 2px solid #4ade80; padding-left: 1rem;">
+          <small style="opacity: 0.7;">${n.date} · #${n.tag}</small>
+          <h3 style="margin: 0.25rem 0;">${n.title}</h3>
+          <p style="margin: 0.25rem 0;">${n.body}</p>
+        </article>
+      `).join('');
+    })
+    .catch(() => {
+      document.getElementById('notes-list').textContent = 'Could not load notes.';
+    });
+</script>
                 </div>
                 <div class="column is-flex">
                     <div class="column-child terminal shadow">
